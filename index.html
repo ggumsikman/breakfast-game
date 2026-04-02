@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>오늘의 아침식사! 여러분의 선택은? 🥣</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+            background: linear-gradient(160deg, #FFF9C4 0%, #FFE0B2 50%, #FFCCBC 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        /* 태양 장식 */
+        .sun {
+            position: fixed;
+            top: -60px; right: -60px;
+            width: 220px; height: 220px;
+            background: radial-gradient(circle, #FFE082, #FFD54F);
+            border-radius: 50%;
+            opacity: 0.35;
+            animation: pulse 3s ease-in-out infinite;
+            pointer-events: none;
+        }
+        .cloud {
+            position: fixed;
+            bottom: 30px; left: -20px;
+            font-size: 5em;
+            opacity: 0.15;
+            animation: drift 8s ease-in-out infinite;
+        }
+        @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.1)} }
+        @keyframes drift { 0%,100%{transform:translateX(0)} 50%{transform:translateX(30px)} }
+
+        .game-container {
+            text-align: center;
+            padding: 24px 16px;
+            max-width: 620px;
+            width: 100%;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* 화면 전환 */
+        .screen { display: none; animation: fadeUp 0.5s ease; }
+        .screen.active { display: block; }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ─── 선택 화면 ─── */
+        .main-title {
+            font-size: 2em;
+            font-weight: 900;
+            color: #E65100;
+            text-shadow: 2px 2px 0 rgba(0,0,0,.08);
+            line-height: 1.2;
+        }
+        .main-sub {
+            font-size: 1em;
+            color: #795548;
+            margin: 10px 0 28px;
+        }
+
+        .cereals {
+            display: flex;
+            gap: 14px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .cereal-card {
+            border-radius: 22px;
+            padding: 22px 14px 18px;
+            width: 160px;
+            cursor: pointer;
+            box-shadow: 0 8px 22px rgba(0,0,0,.12);
+            transition: transform .28s, box-shadow .28s;
+            border: 3px solid transparent;
+            user-select: none;
+        }
+        .cereal-card:hover {
+            transform: translateY(-12px) scale(1.06);
+            box-shadow: 0 18px 35px rgba(0,0,0,.2);
+        }
+        .cereal-card:active { transform: scale(.97); }
+
+        .choco { background: linear-gradient(175deg,#FFF8E1,#EFEBE9); border-color:#8D6E63; }
+        .froot { background: linear-gradient(175deg,#FFF0F5,#FCE4EC); border-color:#E91E63; }
+        .corn  { background: linear-gradient(175deg,#E8F5E9,#E3F2FD); border-color:#1565C0; }
+
+        .cereal-img {
+            font-size: 3.8em;
+            margin-bottom: 10px;
+            display: block;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,.15));
+        }
+        .cereal-name { font-size: .95em; font-weight: 800; color: #333; line-height: 1.4; }
+        .cereal-brand { font-size: .75em; color: #aaa; margin-top: 5px; }
+
+        /* ─── 게임 애니메이션 화면 ─── */
+        .game-title {
+            font-size: 1.45em;
+            font-weight: 800;
+            color: #444;
+            margin-bottom: 32px;
+        }
+
+        .gacha-wrap {
+            position: relative;
+            width: 160px;
+            height: 160px;
+            margin: 0 auto 24px;
+        }
+        .ring {
+            position: absolute;
+            border-radius: 50%;
+            border: 6px solid transparent;
+            animation: spin 1s linear infinite;
+        }
+        .ring1 { inset: 0;      border-top-color:#FF5252; border-right-color:#FF5252; }
+        .ring2 { inset: 22px;   border-bottom-color:#43A047; border-left-color:#43A047;
+                  animation-direction:reverse; animation-duration:.75s; }
+        .ring3 { inset: 44px;   border-top-color:#1E88E5; border-right-color:#1E88E5;
+                  animation-duration:.5s; }
+        .ring-center {
+            position: absolute; inset: 55px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 2.2em;
+            animation: spin 2s linear infinite reverse;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .gacha-text { color: #795548; font-size: 1em; margin-top: 6px; }
+
+        /* ─── 결과 화면 ─── */
+        .result-title {
+            font-size: 1.5em;
+            font-weight: 900;
+            color: #E65100;
+            margin-bottom: 8px;
+        }
+        .result-badge {
+            display: inline-block;
+            background: linear-gradient(135deg,#FF6B6B,#FF8E53);
+            color: white;
+            border-radius: 50px;
+            padding: 5px 18px;
+            font-size: .85em;
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+        .result-cereal-icon {
+            font-size: 4.5em;
+            display: block;
+            margin: 0 auto 6px;
+            animation: popIn .55s cubic-bezier(.17,.89,.32,1.28);
+            filter: drop-shadow(0 6px 10px rgba(0,0,0,.18));
+        }
+        @keyframes popIn {
+            from { transform: scale(0) rotate(-20deg); opacity: 0; }
+            to   { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        .result-cereal-name {
+            font-size: 1.1em;
+            font-weight: 800;
+            color: #BF360C;
+            margin-bottom: 20px;
+        }
+
+        .message-card {
+            background: white;
+            border-radius: 22px;
+            padding: 26px 24px 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,.1);
+            margin-bottom: 22px;
+            position: relative;
+            overflow: hidden;
+        }
+        .message-card::before {
+            content: '';
+            position: absolute; top:0; left:0; right:0; height:5px;
+            background: linear-gradient(90deg,#FF6B6B,#FFE66D,#4ECDC4,#44CF6C,#A29BFE);
+        }
+        .msg-label { font-size: .82em; color: #bbb; margin-bottom: 10px; }
+        .msg-text {
+            font-size: 1.2em;
+            font-weight: 800;
+            color: #333;
+            line-height: 1.7;
+            white-space: pre-line;
+        }
+        .msg-emojis { font-size: 1.6em; margin-top: 12px; letter-spacing: 4px; }
+
+        .quote-box {
+            background: linear-gradient(135deg,#E8F5E9,#E3F2FD);
+            border-radius: 14px;
+            padding: 14px 18px;
+            margin-top: 10px;
+            font-size: .9em;
+            color: #555;
+            font-style: italic;
+        }
+
+        .btn-row { display: flex; gap: 12px; justify-content: center; }
+        .btn {
+            border: none;
+            border-radius: 50px;
+            padding: 14px 30px;
+            font-size: 1em;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform .2s, box-shadow .2s;
+        }
+        .btn:hover { transform: translateY(-3px); }
+        .btn-retry {
+            background: linear-gradient(135deg,#FF6B6B,#FF8E53);
+            color: white;
+            box-shadow: 0 4px 15px rgba(255,107,107,.4);
+        }
+        .btn-retry:hover { box-shadow: 0 8px 22px rgba(255,107,107,.5); }
+        .btn-share {
+            background: linear-gradient(135deg,#43A047,#66BB6A);
+            color: white;
+            box-shadow: 0 4px 15px rgba(67,160,71,.35);
+        }
+
+        /* ─── 콘페티 ─── */
+        .confetti-container {
+            position: fixed; inset: 0;
+            pointer-events: none; z-index: 200;
+        }
+        .cp {
+            position: absolute;
+            width: 10px; height: 10px;
+            animation: fall linear forwards;
+        }
+        @keyframes fall {
+            0%   { transform: translateY(-80px) rotate(0); opacity: 1; }
+            100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+<div class="sun"></div>
+<div class="cloud">☁️</div>
+<div class="confetti-container" id="confetti"></div>
+
+<div class="game-container">
+
+    <!-- ① 선택 화면 -->
+    <div class="screen active" id="selectionScreen">
+        <div class="main-title">🥣 오늘의 아침식사!</div>
+        <div class="main-title" style="font-size:1.4em; color:#BF360C;">여러분의 선택은?</div>
+        <div class="main-sub">✨ 하나를 골라 오늘의 행운 메시지를 받아보세요! ✨</div>
+
+        <div class="cereals">
+            <div class="cereal-card choco" onclick="select('choco','첵스초코 아이스멜로','🍫')">
+                <span class="cereal-img">🍫</span>
+                <div class="cereal-name">첵스초코<br>아이스멜로</div>
+                <div class="cereal-brand">Kellogg's</div>
+            </div>
+            <div class="cereal-card froot" onclick="select('froot','후루트링','🌈')">
+                <span class="cereal-img">🌈</span>
+                <div class="cereal-name">후루트링<br>Froot Ring</div>
+                <div class="cereal-brand">Kellogg's</div>
+            </div>
+            <div class="cereal-card corn" onclick="select('corn','콘프로스트','🐯')">
+                <span class="cereal-img">🐯</span>
+                <div class="cereal-name">콘프로스트<br>Corn Frost</div>
+                <div class="cereal-brand">Kellogg's</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ② 뽑기 애니메이션 화면 -->
+    <div class="screen" id="gameScreen">
+        <div class="game-title">🎰 행운의 메시지를 뽑는 중...</div>
+        <div class="gacha-wrap">
+            <div class="ring ring1"></div>
+            <div class="ring ring2"></div>
+            <div class="ring ring3"></div>
+            <div class="ring-center" id="spinIcon">🍀</div>
+        </div>
+        <p class="gacha-text">잠시만요, 오늘의 행운을 담고 있어요...</p>
+    </div>
+
+    <!-- ③ 결과 화면 -->
+    <div class="screen" id="resultScreen">
+        <div class="result-title">🎉 오늘의 행운 메시지!</div>
+        <div id="resBadge" class="result-badge"></div>
+        <span id="resIcon" class="result-cereal-icon"></span>
+        <div id="resName" class="result-cereal-name"></div>
+        <div class="message-card">
+            <div class="msg-label">💌 오늘 하루를 위한 특별한 메시지</div>
+            <div id="resMsg" class="msg-text"></div>
+            <div id="resEmoji" class="msg-emojis"></div>
+            <div id="resQuote" class="quote-box"></div>
+        </div>
+        <div class="btn-row">
+            <button class="btn btn-retry" onclick="retry()">🔄 다시 뽑기</button>
+            <button class="btn btn-share" onclick="shareMsg()">📤 공유하기</button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+const MESSAGES = [
+    { text:"오늘 하루, 당신은 이미 충분히 멋져요!\n자신을 믿으세요 — 오늘도 빛날 거예요!", emojis:"⭐✨🌟", quote:"\"당신 자신을 믿어라. 당신이 할 수 있다고 생각하는 순간, 반은 이미 이룬 것이다.\"" },
+    { text:"작은 아침 한 그릇이 큰 행복의 시작이에요.\n오늘도 맛있게, 힘차게!", emojis:"🌅🍀😊", quote:"\"행복은 멀리 있지 않다. 지금 이 순간에 있다.\"" },
+    { text:"오늘 당신에게 분명히 좋은 일이 생길 거예요.\n눈을 크게 뜨고 기회를 잡으세요!", emojis:"🍀💫🎁", quote:"\"기회는 항상 준비된 사람에게 찾아온다.\" — 파스퇴르" },
+    { text:"당신의 미소가 오늘 하루를 환하게 밝혀줄 거예요.\n활짝 웃어보세요!", emojis:"☀️😄💛", quote:"\"미소는 세상에서 가장 짧은 거리를 만들어 준다.\" — 빅터 보르게" },
+    { text:"포기하지 마세요, 당신은 할 수 있어요!\n한 걸음씩, 오늘도 파이팅!", emojis:"💪🔥🏆", quote:"\"넘어지는 것이 실패가 아니라, 넘어진 채 있는 것이 실패다.\" — 공자" },
+    { text:"감사한 마음으로 시작하는 하루는\n반드시 아름답게 끝나요.", emojis:"🙏🌸💖", quote:"\"감사는 과거를 의미 있게 하고 현재를 즐겁게 한다.\" — 프루스트" },
+    { text:"당신은 사랑받을 자격이 충분히 있어요.\n오늘 스스로를 아껴주세요!", emojis:"💖🌹😊", quote:"\"자신을 사랑하는 것이 모든 사랑의 시작이다.\" — 오스카 와일드" },
+    { text:"작은 것에서 기쁨을 찾는 사람이\n가장 행복한 사람이에요!", emojis:"🌸🦋✨", quote:"\"위대한 기쁨은 작은 곳에서 발견된다.\" — 러스킨" },
+    { text:"당신이 있어 주변이 더 아름다워요.\n오늘도 당신답게 빛나세요!", emojis:"🌍💫🌟", quote:"\"당신이 세상을 바꿀 수 없다고 생각하지 마세요. 당신이 바로 세상입니다.\"" },
+    { text:"오늘도 최선을 다하는 당신이 최고예요!\n결과보다 과정이 빛날 거예요.", emojis:"🏆🎯💪", quote:"\"성공은 최선을 다하는 매일의 결과다.\" — 존 우든" },
+    { text:"행복은 멀리 있지 않아요.\n지금 이 순간, 당신 곁에 있어요!", emojis:"🌈🍀😊", quote:"\"지금 이 순간이 바로 당신이 기다리던 순간이다.\"" },
+    { text:"매일 아침이 새로운 시작이에요.\n오늘도 새로운 가능성으로 가득해요!", emojis:"🌅🔥💫", quote:"\"모든 새벽은 새로운 세상의 시작이다.\" — 헤르만 헤세" },
+    { text:"좋은 생각이 좋은 하루를 만들어요.\n오늘 긍정의 에너지를 가득 담으세요!", emojis:"💭💛🌟", quote:"\"생각이 바뀌면 세상이 바뀐다.\" — 윌리엄 제임스" },
+    { text:"오늘의 당신이 내일의 좋은 추억이 될 거예요.\n매 순간을 소중히 즐겨요!", emojis:"📸💝🎊", quote:"\"오늘을 사랑하라. 내일은 아직 오지 않았다.\"" },
+    { text:"어떤 어려움도 당신을 멈출 수 없어요.\n오늘도 용감하게, 씩씩하게!", emojis:"🦁💪🔥", quote:"\"용기란 두렵지 않은 것이 아니라, 두려움에도 불구하고 나아가는 것이다.\"" },
+    { text:"친절한 마음 하나가 세상을 바꿔요.\n오늘 누군가에게 따뜻함을 나눠보세요!", emojis:"🤝💛🌸", quote:"\"친절은 결코 낭비되지 않는다.\" — 이솝" },
+    { text:"오늘 하루도 당신을 응원하는 사람들이 있어요.\n혼자가 아니에요, 함께 가요!", emojis:"🫂🌻💫", quote:"\"혼자 가면 빠르고, 함께 가면 멀리 간다.\" — 아프리카 속담" },
+];
+
+const SPIN_ICONS = ['🍀','⭐','🌟','🎁','💫','🌈','🔮','✨'];
+let chosen = null, spinTimer = null;
+
+function select(type, name, icon) {
+    chosen = { type, name, icon };
+    showScreen('gameScreen');
+    let i = 0;
+    spinTimer = setInterval(() => {
+        document.getElementById('spinIcon').textContent = SPIN_ICONS[i++ % SPIN_ICONS.length];
+    }, 180);
+    setTimeout(showResult, 2600);
+}
+
+function showResult() {
+    clearInterval(spinTimer);
+    const m = MESSAGES[Math.floor(Math.random() * MESSAGES.length)];
+    document.getElementById('resBadge').textContent = chosen.icon + ' ' + chosen.name + ' 선택!';
+    document.getElementById('resIcon').textContent = chosen.icon;
+    document.getElementById('resName').textContent = chosen.name + ' 을(를) 선택한 당신께!';
+    document.getElementById('resMsg').textContent = m.text;
+    document.getElementById('resEmoji').textContent = m.emojis;
+    document.getElementById('resQuote').textContent = m.quote;
+    showScreen('resultScreen');
+    confetti();
+}
+
+function retry() {
+    clearInterval(spinTimer);
+    showScreen('selectionScreen');
+}
+
+function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+}
+
+function shareMsg() {
+    const msg = document.getElementById('resMsg').textContent;
+    const text = `🥣 오늘의 아침식사 뽑기!\n${chosen.icon} ${chosen.name}\n\n${msg}\n\n오늘도 행복한 하루 되세요! 🌟`;
+    if (navigator.share) {
+        navigator.share({ title:'오늘의 행운 메시지', text });
+    } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(() => alert('📋 메시지가 복사됐어요!'));
+    } else {
+        alert(text);
+    }
+}
+
+function confetti() {
+    const c = document.getElementById('confetti');
+    c.innerHTML = '';
+    const colors = ['#FF6B6B','#FFE66D','#4ECDC4','#44CF6C','#FF8E53','#A29BFE','#FD79A8','#74B9FF'];
+    for (let i = 0; i < 90; i++) {
+        const el = document.createElement('div');
+        el.className = 'cp';
+        el.style.cssText = `
+            left:${Math.random()*100}vw;
+            background:${colors[Math.floor(Math.random()*colors.length)]};
+            border-radius:${Math.random()>.5?'50%':'3px'};
+            animation-duration:${(Math.random()*2+1.4).toFixed(2)}s;
+            animation-delay:${(Math.random()*.8).toFixed(2)}s;
+            width:${Math.floor(Math.random()*8+6)}px;
+            height:${Math.floor(Math.random()*8+6)}px;
+        `;
+        c.appendChild(el);
+    }
+    setTimeout(() => { c.innerHTML = ''; }, 4500);
+}
+</script>
+</body>
+</html>
